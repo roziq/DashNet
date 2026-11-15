@@ -18,6 +18,11 @@
         }
         .custom-scrollbar::-webkit-scrollbar { height: 4px; width: 4px; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: #06b6d4; border-radius: 4px; }
+
+        /* Tab menu laporan */
+        .rp-tab { padding: .2rem .7rem; border-radius: .5rem; font-size: .8rem; font-weight: 600; border: 1px solid #cbd5e1; background: #e2e8f0; color: #334155; }
+        .dark .rp-tab { background: #1e293b; border-color: #334155; color: #e2e8f0; }
+        .rp-tab.active { background: #06b6d4 !important; color: #020617 !important; border-color: #06b6d4 !important; }
     </style>
 </head>
 <body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 antialiased flex flex-col p-2 gap-1.5 transition-colors duration-300">
@@ -39,6 +44,9 @@
             <span id="db-status-badge" class="px-2.5 py-1 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[0.8rem] rounded-lg border border-emerald-500/30 flex items-center gap-1.5 font-medium">
                 <span id="db-status-dot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span><span id="db-status-text">Connected</span>
             </span>
+            <button onclick="openReport()" class="px-2.5 py-1 bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-lg text-[0.8rem] font-semibold transition flex items-center gap-1.5 border border-slate-300 dark:border-slate-700">
+                <i class="fa-solid fa-chart-column text-cyan-500"></i> Laporan
+            </button>
             <button onclick="fetchData()" class="px-2.5 py-1 bg-cyan-500 hover:bg-cyan-400 text-slate-950 rounded-lg text-[0.8rem] font-semibold transition flex items-center gap-1.5 shadow">
                 <i class="fa-solid fa-rotate"></i> Refresh
             </button>
@@ -138,6 +146,45 @@
         </div>
     </div>
 
+    <!-- ================= MODAL LAPORAN ================= -->
+    <div id="report-modal" class="hidden fixed inset-0 z-50 bg-black/60 items-center justify-center p-3" onclick="if(event.target===this)closeReport()">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl w-full max-w-6xl h-[92%] flex flex-col overflow-hidden">
+            <div class="flex items-center justify-between px-3 py-2 border-b border-slate-200 dark:border-slate-800 shrink-0">
+                <h3 class="font-bold text-[1rem]"><i class="fa-solid fa-chart-column text-cyan-500 mr-2"></i>Laporan Jaringan <span id="rp-sub" class="text-[0.75rem] font-normal text-slate-500 dark:text-slate-400 ml-2"></span></h3>
+                <div class="flex items-center gap-2">
+                    <button onclick="loadReport(true)" title="Muat ulang" class="px-2.5 py-1 bg-cyan-500 hover:bg-cyan-400 text-slate-950 rounded-lg text-[0.8rem] font-semibold"><i class="fa-solid fa-rotate"></i></button>
+                    <button onclick="exportReportCsv()" class="px-2.5 py-1 bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 rounded-lg text-[0.8rem] font-semibold border border-slate-300 dark:border-slate-700"><i class="fa-solid fa-file-csv"></i> CSV</button>
+                    <button onclick="closeReport()" title="Tutup (Esc)" class="px-2.5 py-1 bg-slate-200 dark:bg-slate-800 hover:bg-rose-500 hover:text-white rounded-lg text-[0.8rem] font-semibold border border-slate-300 dark:border-slate-700"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 px-3 py-2 border-b border-slate-200 dark:border-slate-800 shrink-0">
+                <div class="flex gap-1" id="rp-period-tabs">
+                    <button data-p="hour"  onclick="setReportPeriod('hour')"  class="rp-tab">Per Jam</button>
+                    <button data-p="day"   onclick="setReportPeriod('day')"   class="rp-tab">Per Hari</button>
+                    <button data-p="month" onclick="setReportPeriod('month')" class="rp-tab">Per Bulan</button>
+                </div>
+                <span class="text-slate-300 dark:text-slate-700">|</span>
+                <div class="flex gap-1" id="rp-cat-tabs">
+                    <button data-c="WAN"    onclick="setReportCat('WAN')"    class="rp-tab">WAN</button>
+                    <button data-c="VLAN"   onclick="setReportCat('VLAN')"   class="rp-tab">VLAN</button>
+                    <button data-c="CPU"    onclick="setReportCat('CPU')"    class="rp-tab">CPU</button>
+                    <button data-c="CLIENT" onclick="setReportCat('CLIENT')" class="rp-tab">Klien</button>
+                </div>
+                <select id="rp-entity" onchange="rp.entity=this.value;renderReport()" class="bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-[0.8rem] px-2 py-1 font-mono"></select>
+            </div>
+
+            <div id="rp-summary" class="grid grid-cols-2 gap-2 px-3 py-2 shrink-0"></div>
+            <div class="relative px-3 h-[11rem] shrink-0"><canvas id="rp-chart"></canvas></div>
+            <div class="flex-1 min-h-0 overflow-auto custom-scrollbar px-3 pb-3 pt-2">
+                <table class="w-full text-[0.8rem] font-mono">
+                    <thead id="rp-thead" class="sticky top-0 bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400"></thead>
+                    <tbody id="rp-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
     <script>
         const API_URL = "https://script.google.com/macros/s/AKfycbx4Yx18S7GJQUU0WpWfIgVoRPxk-yKKe9MM8HmXN3IjLufLMnNQTQXohdIs4-6h5b1izw/exec";
         const ROUTER_IP = "192.168.16.1";
@@ -186,6 +233,7 @@
                 updateSwitchCards(window.lastJsonData.switches || []);
                 updateApDistributionChart(window.lastJsonData.ap_distribution || []);
             }
+            if (!document.getElementById('report-modal').classList.contains('hidden')) renderReport();
         }
 
         function updateThemeUI(isDark) {
@@ -200,7 +248,10 @@
         document.addEventListener('fullscreenchange', () => {
             document.getElementById('fs-icon').className = document.fullscreenElement ? 'fa-solid fa-compress' : 'fa-solid fa-expand';
         });
-        document.addEventListener('keydown', (e) => { if (e.key === 'f' || e.key === 'F') toggleFullscreen(); });
+        document.addEventListener('keydown', (e) => {
+            if (e.target && /^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+            if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+        });
 
         function tickClock() {
             document.getElementById('clock').innerText = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -474,6 +525,195 @@
                         <span class="font-bold shrink-0">${counts[idx]}</span>
                     </div>`;
             });
+        }
+
+        // ==========================================================
+        // LAPORAN (Per Jam / Per Hari / Per Bulan: min, max, avg)
+        // ==========================================================
+        const rp = { period: 'hour', cat: 'WAN', entity: null, data: {}, chart: null, view: null };
+        const RP_SUB = { hour: '48 jam terakhir', day: '30 hari terakhir', month: '12 bulan terakhir' };
+        const fmtNum = v => String(Math.round(v * 10) / 10);
+        const RP_CATS = {
+            WAN:    { kind: 'WAN',  a: 'Down', b: 'Up', fmt: formatSpeed },
+            VLAN:   { kind: 'VLAN', a: 'Down', b: 'Up', fmt: formatSpeed, swap: true }, // sama dengan dashboard: RX/TX VLAN ditukar
+            CPU:    { kind: 'SYS',  name: 'CPU',     a: 'CPU',   fmt: v => v.toFixed(1) + '%' },
+            CLIENT: { kind: 'SYS',  name: 'CLIENTS', a: 'Wi-Fi', b: 'LAN', fmt: fmtNum }
+        };
+
+        function openReport() {
+            const m = document.getElementById('report-modal');
+            m.classList.remove('hidden'); m.classList.add('flex');
+            refreshReportTabs();
+            loadReport(true);
+        }
+        function closeReport() {
+            const m = document.getElementById('report-modal');
+            m.classList.add('hidden'); m.classList.remove('flex');
+        }
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeReport(); });
+
+        function setReportPeriod(p) { rp.period = p; refreshReportTabs(); loadReport(false); }
+        function setReportCat(c) { rp.cat = c; rp.entity = null; refreshReportTabs(); renderReport(); }
+        function refreshReportTabs() {
+            document.querySelectorAll('#rp-period-tabs .rp-tab').forEach(b => b.classList.toggle('active', b.dataset.p === rp.period));
+            document.querySelectorAll('#rp-cat-tabs .rp-tab').forEach(b => b.classList.toggle('active', b.dataset.c === rp.cat));
+            document.getElementById('rp-sub').innerText = RP_SUB[rp.period];
+        }
+
+        function reportMsg(text) {
+            document.getElementById('rp-summary').innerHTML = '';
+            document.getElementById('rp-thead').innerHTML = '';
+            document.getElementById('rp-tbody').innerHTML = `<tr><td class="p-3 text-slate-400">${esc(text)}</td></tr>`;
+        }
+
+        async function loadReport(force) {
+            const p = rp.period;
+            if (!force && rp.data[p]) { renderReport(); return; }
+            reportMsg('Memuat data laporan...');
+            try {
+                const res = await fetch(`${API_URL}?type=report&period=${p}`);
+                const json = await res.json();
+                if (json.status !== 'success') throw new Error(json.message || 'API error');
+                rp.data[p] = json.rows || [];
+                if (p === rp.period) renderReport();
+            } catch (err) {
+                console.error('Report error:', err);
+                reportMsg('Gagal memuat laporan.');
+            }
+        }
+
+        function bucketLabel(period, key) {
+            if (period === 'hour') {
+                return new Date(key * 3600000).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }) + ' WIB';
+            }
+            const s = String(key);
+            if (period === 'day') {
+                return new Date(Date.UTC(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8)))
+                    .toLocaleDateString('id-ID', { timeZone: 'UTC', weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+            }
+            return new Date(Date.UTC(+s.slice(0, 4), +s.slice(4, 6) - 1, 1))
+                .toLocaleDateString('id-ID', { timeZone: 'UTC', month: 'long', year: 'numeric' });
+        }
+
+        function isCurrentBucket(period, key) {
+            if (period === 'hour') return key === Math.floor(Date.now() / 3600000);
+            const ymd = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' }).replace(/-/g, '');
+            return period === 'day' ? String(key) === ymd : String(key) === ymd.slice(0, 6);
+        }
+
+        function renderReport() {
+            const cfg = RP_CATS[rp.cat];
+            const all = (rp.data[rp.period] || []).filter(r => r[1] === cfg.kind && (!cfg.name || r[2] === cfg.name));
+
+            // pilihan entitas (WAN / VLAN)
+            const sel = document.getElementById('rp-entity');
+            let ents = cfg.name ? [cfg.name] : [...new Set(all.map(r => r[2]))];
+            ents.sort((x, y) => (x === 'TOTAL' ? -1 : y === 'TOTAL' ? 1 : String(x).localeCompare(String(y), undefined, { numeric: true })));
+            if (!ents.includes(rp.entity)) rp.entity = ents[0] || null;
+            sel.innerHTML = '';
+            ents.forEach(n => {
+                const o = document.createElement('option');
+                o.value = n; o.textContent = n === 'TOTAL' ? 'Total (semua WAN)' : n;
+                sel.appendChild(o);
+            });
+            sel.value = rp.entity || '';
+            sel.style.display = cfg.name ? 'none' : '';
+
+            const list = all.filter(r => r[2] === rp.entity).sort((x, y) => y[0] - x[0]).map(r => {
+                const A = [r[3], r[4], r[5]], B = [r[6], r[7], r[8]];
+                return { key: r[0], n: r[9], a: cfg.swap ? B : A, b: cfg.swap ? A : B };
+            });
+            rp.view = { cfg, list };
+
+            if (!list.length) {
+                reportMsg('Belum ada data laporan. Data mulai terkumpul sejak Code.gs versi laporan di-deploy.');
+                drawReportChart([], cfg);
+                return;
+            }
+
+            // ringkasan seluruh periode (avg dibobot jumlah sampel)
+            const agg = idx => {
+                let mn = Infinity, mx = -Infinity, sum = 0, cnt = 0;
+                list.forEach(x => { const m = x[idx]; mn = Math.min(mn, m[0]); mx = Math.max(mx, m[1]); sum += m[2] * x.n; cnt += x.n; });
+                return [mn, mx, sum / cnt];
+            };
+            const card = (label, m) => `
+                <div class="bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-1.5">
+                    <p class="text-[0.7rem] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">${esc(label)} &mdash; ${esc(RP_SUB[rp.period])}</p>
+                    <div class="flex justify-between font-mono text-[0.9rem] mt-0.5">
+                        <span>Min <b class="text-emerald-600 dark:text-emerald-400">${cfg.fmt(m[0])}</b></span>
+                        <span>Max <b class="text-rose-600 dark:text-rose-400">${cfg.fmt(m[1])}</b></span>
+                        <span>Avg <b class="text-cyan-600 dark:text-cyan-400">${cfg.fmt(m[2])}</b></span>
+                    </div>
+                </div>`;
+            document.getElementById('rp-summary').innerHTML = card(cfg.a, agg('a')) + (cfg.b ? card(cfg.b, agg('b')) : '');
+
+            // tabel
+            const th = t => `<th class="text-right px-2 py-1 font-semibold">${esc(t)}</th>`;
+            document.getElementById('rp-thead').innerHTML = `<tr class="border-b border-slate-200 dark:border-slate-800">
+                <th class="text-left px-2 py-1 font-semibold">Periode</th>
+                ${th(cfg.a + ' Min')}${th(cfg.a + ' Max')}${th(cfg.a + ' Avg')}
+                ${cfg.b ? th(cfg.b + ' Min') + th(cfg.b + ' Max') + th(cfg.b + ' Avg') : ''}
+                ${th('Sampel')}</tr>`;
+            const td = v => `<td class="text-right px-2 py-1">${cfg.fmt(v)}</td>`;
+            document.getElementById('rp-tbody').innerHTML = list.map(x => `
+                <tr class="border-b border-slate-100 dark:border-slate-800/60 hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                    <td class="px-2 py-1 whitespace-nowrap">${esc(bucketLabel(rp.period, x.key))}${isCurrentBucket(rp.period, x.key) ? ' <span class="text-amber-500 text-[0.7rem]">(berjalan)</span>' : ''}</td>
+                    ${td(x.a[0])}${td(x.a[1])}${td(x.a[2])}
+                    ${cfg.b ? td(x.b[0]) + td(x.b[1]) + td(x.b[2]) : ''}
+                    <td class="text-right px-2 py-1 text-slate-400">${x.n}</td>
+                </tr>`).join('');
+
+            drawReportChart(list, cfg);
+        }
+
+        function drawReportChart(list, cfg) {
+            if (rp.chart) { rp.chart.destroy(); rp.chart = null; }
+            if (!list.length) return;
+            const asc = [...list].reverse();
+            const isDark = document.documentElement.classList.contains('dark');
+            const tick = isDark ? '#94a3b8' : '#64748b';
+            const grid = isDark ? 'rgba(51,65,85,0.25)' : 'rgba(226,232,240,0.8)';
+            const ds = [
+                { label: cfg.a + ' Max', data: asc.map(x => x.a[1]), borderColor: 'rgba(6,182,212,0.35)', backgroundColor: 'rgba(6,182,212,0.12)', borderWidth: 1, fill: '+1', pointRadius: 0, tension: 0.25 },
+                { label: cfg.a + ' Min', data: asc.map(x => x.a[0]), borderColor: 'rgba(6,182,212,0.35)', borderWidth: 1, fill: false, pointRadius: 0, tension: 0.25 },
+                { label: cfg.a + ' Avg', data: asc.map(x => x.a[2]), borderColor: '#06b6d4', borderWidth: 2, fill: false, pointRadius: 1.5, tension: 0.25 }
+            ];
+            if (cfg.b) ds.push({ label: cfg.b + ' Avg', data: asc.map(x => x.b[2]), borderColor: '#a855f7', borderWidth: 2, fill: false, pointRadius: 1.5, tension: 0.25 });
+            rp.chart = new Chart(document.getElementById('rp-chart').getContext('2d'), {
+                type: 'line',
+                data: { labels: asc.map(x => bucketLabel(rp.period, x.key)), datasets: ds },
+                options: {
+                    responsive: true, maintainAspectRatio: false, animation: false,
+                    interaction: { mode: 'index', intersect: false },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: grid }, ticks: { color: tick, font: { size: 11 }, maxTicksLimit: 5 } },
+                        x: { grid: { display: false }, ticks: { color: tick, font: { size: 11 }, maxTicksLimit: 8 } }
+                    },
+                    plugins: { legend: { display: true, labels: { color: tick, boxWidth: 10, font: { size: 11 } } } }
+                }
+            });
+        }
+
+        function exportReportCsv() {
+            if (!rp.view || !rp.view.list.length) return;
+            const { cfg, list } = rp.view;
+            const head = ['Periode', `${cfg.a} Min`, `${cfg.a} Max`, `${cfg.a} Avg`];
+            if (cfg.b) head.push(`${cfg.b} Min`, `${cfg.b} Max`, `${cfg.b} Avg`);
+            head.push('Sampel');
+            const lines = [head.join(',')];
+            list.forEach(x => {
+                const row = [`"${bucketLabel(rp.period, x.key)}"`, ...x.a];
+                if (cfg.b) row.push(...x.b);
+                row.push(x.n);
+                lines.push(row.join(','));
+            });
+            const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `laporan_${rp.cat}_${rp.entity || ''}_${rp.period}.csv`;
+            a.click();
+            URL.revokeObjectURL(a.href);
         }
 
         document.addEventListener('DOMContentLoaded', () => {
