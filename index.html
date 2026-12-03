@@ -216,7 +216,7 @@
                 </div>
             </div>
             <div id="ig-scroll" class="flex-1 min-h-0 overflow-auto custom-scrollbar bg-slate-200 dark:bg-slate-950 p-3">
-                <div id="ig-poster" class="mx-auto" style="max-width:1080px"></div>
+                <div id="ig-poster" class="mx-auto" style="max-width:1180px"></div>
             </div>
         </div>
     </div>
@@ -338,10 +338,9 @@
             document.getElementById('db-status-text').innerText = message;
         }
 
-        const PSEUDO_AP = /^(wired|other ap)/i; // baris ringkasan, bukan perangkat
+        const PSEUDO_AP = /^(wired|other ap)/i;
 
         function updateInventorySummary(devices, switches, apDist) {
-            // Klien tersambung dari UniFi: ambil nilai terakhir per nama (anti-duplikat)
             const latest = {};
             apDist.forEach(a => { latest[a.APName] = parseInt(a.ClientCount) || 0; });
             let wifiClients = 0, lanClients = 0;
@@ -429,7 +428,6 @@
             list.sort((a, b) => (parseFloat(b.RxMbps || 0) + parseFloat(b.TxMbps || 0)) - (parseFloat(a.RxMbps || 0) + parseFloat(a.TxMbps || 0)));
 
             list.forEach((v, idx) => {
-                // Arah ditukar: kolom Sheet terbalik terhadap sisi klien
                 const rx = parseFloat(v.TxMbps || 0), tx = parseFloat(v.RxMbps || 0);
                 const clientCount = parseInt(v.Clients) || 0;
                 const t = COLOR_PALETTE[idx % COLOR_PALETTE.length];
@@ -571,7 +569,7 @@
         const fmtNum = v => String(Math.round(v * 10) / 10);
         const RP_CATS = {
             WAN:    { kind: 'WAN',  a: 'Down', b: 'Up', fmt: formatSpeed },
-            VLAN:   { kind: 'VLAN', a: 'Down', b: 'Up', fmt: formatSpeed, swap: true }, // sama dengan dashboard: RX/TX VLAN ditukar
+            VLAN:   { kind: 'VLAN', a: 'Down', b: 'Up', fmt: formatSpeed, swap: true },
             CPU:    { kind: 'SYS',  name: 'CPU',     a: 'CPU',   fmt: v => v.toFixed(1) + '%' },
             CLIENT: { kind: 'SYS',  name: 'CLIENTS', a: 'Wi-Fi', b: 'LAN', fmt: fmtNum }
         };
@@ -641,7 +639,6 @@
             const cfg = RP_CATS[rp.cat];
             const all = (rp.data[rp.period] || []).filter(r => r[1] === cfg.kind && (!cfg.name || r[2] === cfg.name));
 
-            // pilihan entitas (WAN / VLAN)
             const sel = document.getElementById('rp-entity');
             let ents = cfg.name ? [cfg.name] : [...new Set(all.map(r => r[2]))];
             ents.sort((x, y) => (x === 'TOTAL' ? -1 : y === 'TOTAL' ? 1 : String(x).localeCompare(String(y), undefined, { numeric: true })));
@@ -667,7 +664,6 @@
                 return;
             }
 
-            // ringkasan seluruh periode (avg dibobot jumlah sampel)
             const agg = idx => {
                 let mn = Infinity, mx = -Infinity, sum = 0, cnt = 0;
                 list.forEach(x => { const m = x[idx]; mn = Math.min(mn, m[0]); mx = Math.max(mx, m[1]); sum += m[2] * x.n; cnt += x.n; });
@@ -684,7 +680,6 @@
                 </div>`;
             document.getElementById('rp-summary').innerHTML = card(cfg.a, agg('a')) + (cfg.b ? card(cfg.b, agg('b')) : '');
 
-            // tabel
             const th = t => `<th class="text-right px-2 py-1 font-semibold">${esc(t)}</th>`;
             document.getElementById('rp-thead').innerHTML = `<tr class="border-b border-slate-200 dark:border-slate-800">
                 <th class="text-left px-2 py-1 font-semibold">Periode</th>
@@ -753,7 +748,7 @@
         }
 
         // ==========================================================
-        // INFOGRAFIS (data dari Code.gs ?type=infografis — Min, Max, Average)
+        // INFOGRAFIS (3 batang berdampingan: Min, Average, Max)
         // ==========================================================
         const ig = { days: 14, data: {} };
         const IG_SCHOOL = [7, 15];
@@ -795,6 +790,30 @@
             }
         }
 
+        // Helper untuk membuat 1 kolom berisi 3 batang berdampingan (Min, Average, Max) beserta angkanya
+        function buildGroupedBarCol({ label, min, avg, max, scaleMax, barMaxH, avgColor, highlightBg, opacity = 1, tip }) {
+            const fmtVal = v => v === 0 ? '0' : (v < 0.5 ? '<1' : igNum(v, 0));
+            const hMin = min > 0 ? Math.max(3, (min / scaleMax) * barMaxH) : 2;
+            const hAvg = avg > 0 ? Math.max(3, (avg / scaleMax) * barMaxH) : 2;
+            const hMax = max > 0 ? Math.max(3, (max / scaleMax) * barMaxH) : 2;
+
+            const singleBar = (val, h, color, isBold = false) => `
+                <div style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end">
+                    <span style="font-size:.54rem;font-family:monospace;line-height:1.1;margin-bottom:2px;color:${color};font-weight:${isBold ? '800' : '600'}">${fmtVal(val)}</span>
+                    <div style="width:100%;height:${h}px;border-radius:3px 3px 0 0;background:${color}"></div>
+                </div>`;
+
+            return `
+                <div style="flex:1;min-width:34px;display:flex;flex-direction:column;justify-content:flex-end;opacity:${opacity};${highlightBg ? 'background:' + highlightBg + ';border-radius:8px;padding:4px 3px 2px;' : 'padding:4px 2px 2px;'}" title="${esc(tip)}">
+                    <div style="display:flex;align-items:flex-end;gap:2px;height:${barMaxH + 18}px">
+                        ${singleBar(min, hMin, '#10b981', false)}
+                        ${singleBar(avg, hAvg, avgColor, true)}
+                        ${singleBar(max, hMax, '#f43f5e', false)}
+                    </div>
+                    <div style="text-align:center;font-size:.72rem;font-weight:700;color:#334155;border-top:1px solid #cbd5e1;margin-top:3px;padding-top:2px">${esc(label)}</div>
+                </div>`;
+        }
+
         function renderInfografis(d) {
             if (d.empty || !d.kpi) { igMsg('Belum ada data laporan.'); return; }
             const k = d.kpi;
@@ -827,7 +846,7 @@
             const box = (title, sub, inner) => `
                 <div style="background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:24px 26px">
                     <h2 style="margin:0 0 4px;font-size:1.25rem;font-weight:700;color:#0f172a">${esc(title)}</h2>
-                    <p style="margin:0 0 18px;font-size:.9rem;line-height:1.5;color:#475569">${esc(sub)}</p>${inner}
+                    <p style="margin:0 0 14px;font-size:.9rem;line-height:1.5;color:#475569">${esc(sub)}</p>${inner}
                 </div>`;
 
             // 1. Data KPI (Min, Max, Average)
@@ -847,28 +866,25 @@
             const wifiAvg = k.wifiSchool ?? 0;
             const wifiMax = k.wifiPeak ?? 0;
 
-            // 2. Profil Jam (Senin–Jumat)
+            // 2. Profil Jam (Senin–Jumat) — 3 batang berdampingan per jam
             const hoursNorm = (d.hourProfile || []).map(v => normStat(v));
             const pmax = Math.max(...hoursNorm.map(x => x.max), 1);
             const hourBars = hoursNorm.map((s, i) => {
                 const isSchool = i >= IG_SCHOOL[0] && i <= IG_SCHOOL[1];
-                const hAvg = Math.max(2, (s.avg / pmax) * 185);
-                const hMax = Math.max(hAvg, (s.max / pmax) * 185);
-                const hMin = Math.max(1, (s.min / pmax) * 185);
-                const tip = `Pukul ${String(i).padStart(2, '0')}:00 | Min: ${igNum(s.min)} Mbps | Avg: ${igNum(s.avg)} Mbps | Max: ${igNum(s.max)} Mbps`;
-                return `
-                <div style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;justify-content:flex-end" title="${esc(tip)}">
-                    <span style="font-size:.65rem;font-weight:700;color:#0f172a;white-space:nowrap">${s.avg >= 0.5 ? igNum(s.avg, 0) : '&lt;1'}</span>
-                    <div style="position:relative;width:100%;height:${hMax}px;display:flex;align-items:flex-end;justify-content:center">
-                        <div style="position:absolute;bottom:0;width:100%;height:${hMax}px;border-radius:4px 4px 0 0;background:${isSchool ? 'rgba(37,99,235,0.16)' : 'rgba(148,163,184,0.22)'};border-top:2px solid ${isSchool ? '#1d4ed8' : '#64748b'}"></div>
-                        <div style="position:relative;width:72%;height:${hAvg}px;border-radius:3px 3px 0 0;background:${isSchool ? '#2563eb' : '#94a3b8'}"></div>
-                        <div style="position:absolute;bottom:${Math.min(hMin, hAvg)}px;width:72%;height:2px;background:#10b981"></div>
-                    </div>
-                    <span style="font-size:.72rem;color:#475569">${i}</span>
-                </div>`;
+                return buildGroupedBarCol({
+                    label: String(i),
+                    min: s.min,
+                    avg: s.avg,
+                    max: s.max,
+                    scaleMax: pmax,
+                    barMaxH: 180,
+                    avgColor: '#2563eb',
+                    highlightBg: isSchool ? 'rgba(37,99,235,0.07)' : '',
+                    tip: `Pukul ${String(i).padStart(2, '0')}:00 | Min: ${igNum(s.min)} Mbps | Avg: ${igNum(s.avg)} Mbps | Max: ${igNum(s.max)} Mbps`
+                });
             }).join('');
 
-            // 3. Beban per WAN (Min, Avg, Max)
+            // 3. Beban per WAN — 3 batang horizontal berdampingan per jalur WAN
             const wanNorm = (d.wan || []).map(w => ({
                 name: w.name,
                 min: Number(w.min ?? 0),
@@ -877,21 +893,24 @@
             }));
             const wmax = Math.max(...wanNorm.map(w => w.max), 1);
             const wanRows = wanNorm.map(w => {
-                const wMaxPct = Math.max(3, (w.max / wmax) * 100);
-                const wAvgPct = Math.max(2, (w.avg / wmax) * 100);
-                const wMinPct = Math.max(1, (w.min / wmax) * 100);
+                const barLine = (lbl, val, color) => {
+                    const pct = val > 0 ? Math.max(2, (val / wmax) * 100) : 0;
+                    return `
+                        <div style="display:flex;align-items:center;gap:8px;height:14px">
+                            <span style="width:28px;font-size:.68rem;font-family:monospace;color:#64748b">${lbl}</span>
+                            <div style="flex:1;height:10px;border-radius:5px;background:#e2e8f0;overflow:hidden">
+                                <div style="height:10px;border-radius:5px;width:${pct}%;background:${color}"></div>
+                            </div>
+                            <span style="width:68px;text-align:right;font-size:.75rem;font-family:monospace;font-weight:700;color:${color}">${igNum(val, 1)} Mbps</span>
+                        </div>`;
+                };
                 return `
-                <div style="display:flex;align-items:center;gap:14px">
-                    <span style="width:140px;font-size:.9rem;font-weight:600;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(w.name)}</span>
-                    <div style="flex:1;height:16px;border-radius:8px;background:#e2e8f0;position:relative;overflow:hidden">
-                        <div style="position:absolute;left:0;top:0;height:16px;border-radius:8px;width:${wMaxPct}%;background:rgba(37,99,235,0.22)"></div>
-                        <div style="position:absolute;left:0;top:0;height:16px;border-radius:8px;width:${wAvgPct}%;background:#2563eb"></div>
-                        <div style="position:absolute;left:${wMinPct}%;top:0;height:16px;width:2px;background:#10b981"></div>
-                    </div>
-                    <div style="width:255px;text-align:right;font-size:.8rem;font-family:monospace;color:#475569;white-space:nowrap">
-                        <span style="color:#059669">Min ${igNum(w.min, 1)}</span> &middot;
-                        <b style="color:#0f172a">Avg ${igNum(w.avg, 1)}</b> &middot;
-                        <span style="color:#e11d48">Max ${igNum(w.max, 0)}</span> Mbps
+                <div style="display:flex;align-items:center;gap:14px;padding:8px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px">
+                    <span style="width:130px;font-size:.9rem;font-weight:700;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(w.name)}</span>
+                    <div style="flex:1;display:flex;flex-direction:column;gap:4px">
+                        ${barLine('Min', w.min, '#10b981')}
+                        ${barLine('Avg', w.avg, '#2563eb')}
+                        ${barLine('Max', w.max, '#f43f5e')}
                     </div>
                 </div>`;
             }).join('');
@@ -902,7 +921,7 @@
                 <div style="width:${g.share}%;background:${(gc[g.name] || gc.Lainnya)[0]};color:${(gc[g.name] || gc.Lainnya)[1]};font-size:.85rem;font-weight:700;display:flex;align-items:center;padding-left:12px;overflow:hidden;white-space:nowrap">${g.share >= 8 ? esc(g.name) + ' ' + igNum(g.share) + '%' : ''}</div>`).join('');
             const labTxt = (d.topLabs || []).map(l => `${esc(l.name)} (${igNum(l.share)}%)`).join(', ');
 
-            // 5. Tren Harian (Min, Avg, Max)
+            // 5. Tren Harian — 3 batang berdampingan per tanggal
             const dailyNorm = (d.daily || []).map(x => ({
                 ...x,
                 min: Number(x.min ?? x.avg ?? 0),
@@ -910,22 +929,18 @@
                 max: Number(x.max ?? x.avg ?? 0)
             }));
             const dmax = Math.max(...dailyNorm.map(x => x.max), 1);
-            const dayBars = dailyNorm.map(x => {
-                const hAvg = Math.max(2, (x.avg / dmax) * 145);
-                const hMax = Math.max(hAvg, (x.max / dmax) * 145);
-                const hMin = Math.max(1, (x.min / dmax) * 145);
-                const tip = `${igDate(x.d)} | Min: ${igNum(x.min)} Mbps | Avg: ${igNum(x.avg)} Mbps | Max: ${igNum(x.max)} Mbps`;
-                return `
-                <div style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;justify-content:flex-end;opacity:${x.partial ? .55 : 1}" title="${esc(tip)}">
-                    <span style="font-size:.62rem;font-weight:700;color:#0f172a;white-space:nowrap">${x.avg >= 0.5 ? igNum(x.avg, 0) : '&lt;1'}</span>
-                    <div style="position:relative;width:100%;height:${hMax}px;display:flex;align-items:flex-end;justify-content:center">
-                        <div style="position:absolute;bottom:0;width:100%;height:${hMax}px;border-radius:4px 4px 0 0;background:${x.wk ? 'rgba(14,165,164,0.18)' : 'rgba(148,163,184,0.22)'};border-top:2px solid ${x.wk ? '#0f766e' : '#64748b'}"></div>
-                        <div style="position:relative;width:72%;height:${hAvg}px;border-radius:3px 3px 0 0;background:${x.wk ? '#0ea5a4' : '#cbd5e1'}"></div>
-                        <div style="position:absolute;bottom:${Math.min(hMin, hAvg)}px;width:72%;height:2px;background:#059669"></div>
-                    </div>
-                    <span style="font-size:.72rem;color:#475569">${+x.d.slice(8, 10)}</span>
-                </div>`;
-            }).join('');
+            const dayBars = dailyNorm.map(x => buildGroupedBarCol({
+                label: String(+x.d.slice(8, 10)),
+                min: x.min,
+                avg: x.avg,
+                max: x.max,
+                scaleMax: dmax,
+                barMaxH: 155,
+                avgColor: x.wk ? '#0ea5a4' : '#64748b',
+                highlightBg: x.wk ? 'rgba(14,165,164,0.07)' : '',
+                opacity: x.partial ? 0.55 : 1,
+                tip: `${igDate(x.d)} | Min: ${igNum(x.min)} Mbps | Avg: ${igNum(x.avg)} Mbps | Max: ${igNum(x.max)} Mbps`
+            })).join('');
 
             const ins = (d.insights || []).map(i => `
                 <div style="background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:20px 22px">
@@ -933,11 +948,12 @@
                     <div style="font-size:.9rem;line-height:1.55;color:#475569">${esc(i.d)}</div>
                 </div>`).join('');
 
-            const legendBar = `
-                <div style="display:flex;gap:16px;font-size:.75rem;color:#475569;margin-bottom:10px">
-                    <span style="display:flex;align-items:center;gap:5px"><span style="width:12px;height:3px;background:#10b981;display:inline-block"></span> Minimum</span>
-                    <span style="display:flex;align-items:center;gap:5px"><span style="width:12px;height:10px;background:#2563eb;border-radius:2px;display:inline-block"></span> Average (Rata-rata)</span>
-                    <span style="display:flex;align-items:center;gap:5px"><span style="width:12px;height:10px;background:rgba(37,99,235,0.18);border-top:2px solid #1d4ed8;display:inline-block"></span> Maximum (Puncak)</span>
+            const legendBar = (avgColor, extraNote = '') => `
+                <div style="display:flex;flex-wrap:wrap;gap:16px;font-size:.78rem;color:#475569;margin-bottom:10px">
+                    <span style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;background:#10b981;border-radius:3px;display:inline-block"></span> Minimum</span>
+                    <span style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;background:${avgColor};border-radius:3px;display:inline-block"></span> Average (Rata-rata)</span>
+                    <span style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;background:#f43f5e;border-radius:3px;display:inline-block"></span> Maximum (Puncak)</span>
+                    ${extraNote ? `<span style="margin-left:auto;color:#64748b">${esc(extraNote)}</span>` : ''}
                 </div>`;
 
             document.getElementById('ig-poster').innerHTML = `
@@ -947,7 +963,7 @@
                     <h1 style="margin:10px 0;font-size:2.6rem;line-height:1.1;font-weight:800">Trafik Jaringan<br>SMKN 1 Purbalingga</h1>
                     <p style="margin:0;font-size:1rem;line-height:1.5;color:#cbd5e1;max-width:760px">Ringkasan ${igNum(d.period.hours, 0)} jam data dari Network Control Center dengan metrik lengkap Minimum, Average, dan Maximum.</p>
                 </div>
-                <div style="padding:24px 44px 36px;display:flex;flex-direction:column;gap:18px">
+                <div style="padding:24px 36px 36px;display:flex;flex-direction:column;gap:18px">
                     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px">
                         ${card(
                             igNum(dlAvg, 0) + ' Mbps',
@@ -981,14 +997,14 @@
 
                     ${box(
                         'Profil Trafik Per Jam (Senin\u2013Jumat)',
-                        'Distribusi Download WAN per jam (Mbps). Batang solid = rata-rata, bayangan atas = puncak (Max), garis hijau = batas bawah (Min).',
-                        `${legendBar}<div style="display:flex;align-items:flex-end;gap:6px;height:235px">${hourBars}</div>`
+                        'Setiap jam menampilkan 3 batang berdampingan (Min, Average, Max dalam Mbps) beserta angkanya di atas batang.',
+                        `${legendBar('#2563eb', 'Area biru lembut = jam sekolah (07\u201315 WIB)')}<div class="custom-scrollbar" style="overflow-x:auto;padding-bottom:4px"><div style="display:flex;align-items:flex-end;gap:4px;min-width:860px">${hourBars}</div></div>`
                     )}
 
                     ${box(
                         'Beban Per Jalur WAN (Min \u00b7 Avg \u00b7 Max)',
                         'Perbandingan kapasitas terpakai pada masing-masing gateway WAN selama jam sekolah (dalam Mbps).',
-                        `<div style="display:flex;flex-direction:column;gap:14px">${wanRows}</div>`
+                        `<div style="display:flex;flex-direction:column;gap:10px">${wanRows}</div>`
                     )}
 
                     ${box(
@@ -999,8 +1015,8 @@
 
                     ${box(
                         'Tren Harian (Min \u00b7 Avg \u00b7 Max)',
-                        'Pergerakan download harian. Hijau/toska = hari sekolah, abu-abu = akhir pekan, pudar = hari berjalan. Arahkan kursor ke batang untuk detail angka.',
-                        `${legendBar}<div style="display:flex;align-items:flex-end;gap:4px;height:205px">${dayBars}</div><p style="margin:10px 0 0;font-size:.75rem;color:#475569">Angka di bawah batang adalah tanggal.</p>`
+                        'Setiap tanggal menampilkan 3 batang berdampingan (Min, Average, Max dalam Mbps) beserta angkanya di atas batang.',
+                        `${legendBar('#0ea5a4', 'Area toska lembut = hari sekolah, pudar = hari berjalan')}<div class="custom-scrollbar" style="overflow-x:auto;padding-bottom:4px"><div style="display:flex;align-items:flex-end;gap:4px;min-width:${Math.max(520, dailyNorm.length * 38)}px">${dayBars}</div></div><p style="margin:8px 0 0;font-size:.75rem;color:#475569">Angka di bawah batang adalah tanggal.</p>`
                     )}
 
                     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px">${ins}</div>
