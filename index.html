@@ -23,6 +23,17 @@
         .rp-tab { padding: .2rem .7rem; border-radius: .5rem; font-size: .8rem; font-weight: 600; border: 1px solid #cbd5e1; background: #e2e8f0; color: #334155; }
         .dark .rp-tab { background: #1e293b; border-color: #334155; color: #e2e8f0; }
         .rp-tab.active { background: #06b6d4 !important; color: #020617 !important; border-color: #06b6d4 !important; }
+
+        /* ===== Infografis: cetak / simpan PDF ===== */
+        @media print {
+            html, body { height: auto !important; overflow: visible !important; background: #fff !important; }
+            body > *:not(#ig-modal) { display: none !important; }
+            #ig-modal { position: static !important; display: block !important; background: none !important; padding: 0 !important; }
+            #ig-modal .ig-panel { height: auto !important; max-width: none !important; border: 0 !important; box-shadow: none !important; overflow: visible !important; background: none !important; }
+            #ig-modal .ig-chrome { display: none !important; }
+            #ig-scroll { overflow: visible !important; padding: 0 !important; background: none !important; }
+            * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
     </style>
 </head>
 <body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 antialiased flex flex-col p-2 gap-1.5 transition-colors duration-300">
@@ -46,6 +57,9 @@
             </span>
             <button onclick="openReport()" class="px-2.5 py-1 bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-lg text-[0.8rem] font-semibold transition flex items-center gap-1.5 border border-slate-300 dark:border-slate-700">
                 <i class="fa-solid fa-chart-column text-cyan-500"></i> Laporan
+            </button>
+            <button onclick="openInfografis()" class="px-2.5 py-1 bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-lg text-[0.8rem] font-semibold transition flex items-center gap-1.5 border border-slate-300 dark:border-slate-700">
+                <i class="fa-solid fa-chart-pie text-cyan-500"></i> Infografis
             </button>
             <button onclick="fetchData()" class="px-2.5 py-1 bg-cyan-500 hover:bg-cyan-400 text-slate-950 rounded-lg text-[0.8rem] font-semibold transition flex items-center gap-1.5 shadow">
                 <i class="fa-solid fa-rotate"></i> Refresh
@@ -181,6 +195,28 @@
                     <thead id="rp-thead" class="sticky top-0 bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400"></thead>
                     <tbody id="rp-tbody"></tbody>
                 </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL INFOGRAFIS ================= -->
+    <div id="ig-modal" class="hidden fixed inset-0 z-50 bg-black/60 items-center justify-center p-3" onclick="if(event.target===this)closeInfografis()">
+        <div class="ig-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl w-full max-w-6xl h-[92%] flex flex-col overflow-hidden">
+            <div class="ig-chrome flex items-center justify-between px-3 py-2 border-b border-slate-200 dark:border-slate-800 shrink-0">
+                <h3 class="font-bold text-[1rem]"><i class="fa-solid fa-chart-pie text-cyan-500 mr-2"></i>Infografis Laporan</h3>
+                <div class="flex items-center gap-2">
+                    <div class="flex gap-1" id="ig-days-tabs">
+                        <button data-d="7"  onclick="setInfografisDays(7)"  class="rp-tab">7 hari</button>
+                        <button data-d="14" onclick="setInfografisDays(14)" class="rp-tab">14 hari</button>
+                        <button data-d="30" onclick="setInfografisDays(30)" class="rp-tab">30 hari</button>
+                    </div>
+                    <button onclick="loadInfografis(true)" title="Muat ulang" class="px-2.5 py-1 bg-cyan-500 hover:bg-cyan-400 text-slate-950 rounded-lg text-[0.8rem] font-semibold"><i class="fa-solid fa-rotate"></i></button>
+                    <button onclick="window.print()" title="Cetak atau simpan sebagai PDF" class="px-2.5 py-1 bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 rounded-lg text-[0.8rem] font-semibold border border-slate-300 dark:border-slate-700"><i class="fa-solid fa-print"></i> Cetak / PDF</button>
+                    <button onclick="closeInfografis()" title="Tutup (Esc)" class="px-2.5 py-1 bg-slate-200 dark:bg-slate-800 hover:bg-rose-500 hover:text-white rounded-lg text-[0.8rem] font-semibold border border-slate-300 dark:border-slate-700"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+            </div>
+            <div id="ig-scroll" class="flex-1 min-h-0 overflow-auto custom-scrollbar bg-slate-200 dark:bg-slate-950 p-3">
+                <div id="ig-poster" class="mx-auto" style="max-width:1080px"></div>
             </div>
         </div>
     </div>
@@ -714,6 +750,125 @@
             a.download = `laporan_${rp.cat}_${rp.entity || ''}_${rp.period}.csv`;
             a.click();
             URL.revokeObjectURL(a.href);
+        }
+
+        // ==========================================================
+        // INFOGRAFIS (data dari Code.gs ?type=infografis)
+        // ==========================================================
+        const ig = { days: 14, data: {} };
+        const IG_SCHOOL = [7, 15];
+        const igNum = (v, dp = 1) => Number(v || 0).toLocaleString('id-ID', { maximumFractionDigits: dp });
+        const igDate = iso => new Date(iso + 'T00:00:00Z').toLocaleDateString('id-ID', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' });
+
+        function openInfografis() {
+            const m = document.getElementById('ig-modal');
+            m.classList.remove('hidden'); m.classList.add('flex');
+            refreshIgTabs();
+            loadInfografis(false);
+        }
+        function closeInfografis() {
+            const m = document.getElementById('ig-modal');
+            m.classList.add('hidden'); m.classList.remove('flex');
+        }
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeInfografis(); });
+        function setInfografisDays(d) { ig.days = d; refreshIgTabs(); loadInfografis(false); }
+        function refreshIgTabs() {
+            document.querySelectorAll('#ig-days-tabs .rp-tab').forEach(b => b.classList.toggle('active', +b.dataset.d === ig.days));
+        }
+        function igMsg(text) {
+            document.getElementById('ig-poster').innerHTML = `<div class="p-6 text-center text-slate-500 dark:text-slate-400">${esc(text)}</div>`;
+        }
+
+        async function loadInfografis(force) {
+            const d = ig.days;
+            if (!force && ig.data[d]) { renderInfografis(ig.data[d]); return; }
+            igMsg('Menyusun infografis...');
+            try {
+                const res = await fetch(`${API_URL}?type=infografis&days=${d}`);
+                const json = await res.json();
+                if (json.status !== 'success') throw new Error(json.message || 'API error');
+                ig.data[d] = json;
+                if (d === ig.days) renderInfografis(json);
+            } catch (err) {
+                console.error('Infografis error:', err);
+                igMsg('Gagal memuat infografis. Pastikan Code.gs v3.3 sudah di-deploy ulang.');
+            }
+        }
+
+        function renderInfografis(d) {
+            if (d.empty || !d.kpi) { igMsg('Belum ada data laporan.'); return; }
+            const k = d.kpi;
+            const card = (val, unit, sub, color) => `
+                <div style="background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:20px">
+                    <div style="font-size:2.4rem;font-weight:800;line-height:1.1;color:${color}">${esc(val)}</div>
+                    <div style="font-size:.95rem;font-weight:600;color:#0f172a">${esc(unit)}</div>
+                    <div style="font-size:.8rem;color:#475569">${esc(sub)}</div>
+                </div>`;
+            const box = (title, sub, inner) => `
+                <div style="background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:26px">
+                    <h2 style="margin:0 0 4px;font-size:1.3rem;font-weight:700;color:#0f172a">${esc(title)}</h2>
+                    <p style="margin:0 0 20px;font-size:.95rem;line-height:1.5;color:#475569">${esc(sub)}</p>${inner}
+                </div>`;
+
+            // profil jam (Senin-Jumat)
+            const pmax = Math.max(...d.hourProfile, 1);
+            const hourBars = d.hourProfile.map((v, i) => `
+                <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;justify-content:flex-end">
+                    <div style="width:100%;height:${Math.max(2, v / pmax * 190)}px;border-radius:4px 4px 0 0;background:${i >= IG_SCHOOL[0] && i <= IG_SCHOOL[1] ? '#2563eb' : '#cbd5e1'}" title="${i}:00 = ${igNum(v)} Mbps"></div>
+                    <span style="font-size:.75rem;color:#475569">${i}</span>
+                </div>`).join('');
+
+            // WAN
+            const wmax = Math.max(...d.wan.map(w => w.dl), 1);
+            const wanRows = d.wan.map(w => `
+                <div style="display:flex;align-items:center;gap:14px">
+                    <span style="width:150px;font-size:.9rem;color:#0f172a">${esc(w.name)}</span>
+                    <div style="flex:1;height:14px;border-radius:7px;background:#e2e8f0"><div style="height:14px;border-radius:7px;width:${Math.max(3, w.dl / wmax * 100)}%;background:#2563eb"></div></div>
+                    <span style="width:170px;text-align:right;font-size:.85rem;color:#475569"><b style="color:#0f172a">${igNum(w.dl)}</b> Mbps &middot; maks ${igNum(w.max, 0)}</span>
+                </div>`).join('');
+
+            // porsi VLAN
+            const gc = { Siswa: ['#2563eb', '#fff'], Guru: ['#0ea5a4', '#042f2e'], Lab: ['#f59e0b', '#2a1a00'], Lainnya: ['#94a3b8', '#0f172a'] };
+            const stack = d.vlanGroups.filter(g => g.share > 0).map(g => `
+                <div style="width:${g.share}%;background:${(gc[g.name] || gc.Lainnya)[0]};color:${(gc[g.name] || gc.Lainnya)[1]};font-size:.85rem;font-weight:700;display:flex;align-items:center;padding-left:12px;overflow:hidden;white-space:nowrap">${g.share >= 8 ? esc(g.name) + ' ' + igNum(g.share) + '%' : ''}</div>`).join('');
+            const labTxt = (d.topLabs || []).map(l => `${esc(l.name)} (${igNum(l.share)}%)`).join(', ');
+
+            // tren harian
+            const dmax = Math.max(...d.daily.map(x => x.avg), 1);
+            const dayBars = d.daily.map(x => `
+                <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;justify-content:flex-end">
+                    <div style="width:100%;height:${Math.max(2, x.avg / dmax * 150)}px;border-radius:4px 4px 0 0;background:${x.wk ? '#0ea5a4' : '#cbd5e1'};opacity:${x.partial ? .55 : 1}" title="${esc(igDate(x.d))}: ${igNum(x.avg)} Mbps"></div>
+                    <span style="font-size:.75rem;color:#475569">${+x.d.slice(8, 10)}</span>
+                </div>`).join('');
+
+            const ins = (d.insights || []).map(i => `
+                <div style="background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:22px">
+                    <div style="font-size:1rem;font-weight:700;color:#0f172a;margin-bottom:6px">${esc(i.t)}</div>
+                    <div style="font-size:.9rem;line-height:1.55;color:#475569">${esc(i.d)}</div>
+                </div>`).join('');
+
+            document.getElementById('ig-poster').innerHTML = `
+            <div style="background:#f1f5f9;border-radius:16px;overflow:hidden;color:#0f172a">
+                <div style="background:#0b1b3a;color:#fff;padding:48px 44px 44px">
+                    <div style="font-size:.85rem;font-weight:600;letter-spacing:2px;color:#7dd3fc">LAPORAN JARINGAN &middot; ${esc(igDate(d.period.from).toUpperCase())} &ndash; ${esc(igDate(d.period.to).toUpperCase())}</div>
+                    <h1 style="margin:12px 0;font-size:2.8rem;line-height:1.1;font-weight:800">Trafik Jaringan<br>SMKN 1 Purbalingga</h1>
+                    <p style="margin:0;font-size:1.05rem;line-height:1.5;color:#cbd5e1;max-width:760px">Ringkasan ${igNum(d.period.hours, 0)} jam data dari Network Control Center: kapan jaringan paling sibuk, siapa pemakai terbesar, dan seberapa longgar kapasitasnya.</p>
+                </div>
+                <div style="padding:28px 44px 40px;display:flex;flex-direction:column;gap:20px">
+                    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px">
+                        ${card(igNum(k.avgSchool, 0), 'Mbps rata-rata', 'download jam sekolah (Sen\u2013Jum 07\u201315)', '#2563eb')}
+                        ${card(igNum(k.peak1min, 0), 'Mbps puncak', '1 menit, ' + k.peakAt + ' WIB', '#2563eb')}
+                        ${card(igNum(k.cpuAvg) + '%', 'CPU rata-rata', 'puncak per jam ' + igNum(k.cpuPeakHour) + '%', '#0ea5a4')}
+                        ${card(igNum(k.wifiPeak, 0), 'klien Wi-Fi', 'puncak; rata-rata jam sekolah ' + igNum(k.wifiSchool, 0), '#0ea5a4')}
+                    </div>
+                    ${box('Sibuk di pagi hari', 'Rata-rata download WAN per jam (Mbps), hari Senin\u2013Jumat. Biru = jam sekolah.', `<div style="display:flex;align-items:flex-end;gap:6px;height:220px">${hourBars}</div>`)}
+                    ${box('Beban per WAN', 'Rata-rata download jam sekolah per jalur dan puncak 1 menit (Mbps).', `<div style="display:flex;flex-direction:column;gap:16px">${wanRows}</div>`)}
+                    ${box('Porsi trafik per kelompok VLAN', 'Porsi download ke klien pada jam sekolah.', `<div style="display:flex;height:42px;border-radius:12px;overflow:hidden;gap:3px">${stack}</div><p style="margin:12px 0 0;font-size:.85rem;color:#475569">Lab terbesar: ${labTxt || '-'}.</p>`)}
+                    ${box('Tren harian', 'Rata-rata download harian (Mbps). Abu-abu = akhir pekan, pudar = hari dengan data sebagian.', `<div style="display:flex;align-items:flex-end;gap:5px;height:180px">${dayBars}</div><p style="margin:10px 0 0;font-size:.75rem;color:#475569">Angka di bawah batang adalah tanggal.</p>`)}
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px">${ins}</div>
+                    <div style="font-size:.75rem;line-height:1.6;color:#475569">Sumber: sheet Report_Hourly, jam WIB, dibuat ${esc(d.generated)}. Rata-rata = Sum/N; VLAN dibagi menit data WAN. Puncak adalah nilai maksimum per menit. Temuan dibuat otomatis dari angka di atas.</div>
+                </div>
+            </div>`;
         }
 
         document.addEventListener('DOMContentLoaded', () => {
