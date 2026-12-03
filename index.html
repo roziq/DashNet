@@ -24,15 +24,92 @@
         .dark .rp-tab { background: #1e293b; border-color: #334155; color: #e2e8f0; }
         .rp-tab.active { background: #06b6d4 !important; color: #020617 !important; border-color: #06b6d4 !important; }
 
-        /* ===== Infografis: cetak / simpan PDF ===== */
+        /* ===== Infografis: Pas 1 Halaman A4 Portrait ===== */
+        @page {
+            size: A4 portrait;
+            margin: 6mm;
+        }
         @media print {
-            html, body { height: auto !important; overflow: visible !important; background: #fff !important; }
+            html, body {
+                height: auto !important;
+                overflow: visible !important;
+                background: #fff !important;
+                font-size: 11px !important;
+            }
             body > *:not(#ig-modal) { display: none !important; }
-            #ig-modal { position: static !important; display: block !important; background: none !important; padding: 0 !important; }
-            #ig-modal .ig-panel { height: auto !important; max-width: none !important; border: 0 !important; box-shadow: none !important; overflow: visible !important; background: none !important; }
+            #ig-modal {
+                position: static !important;
+                display: block !important;
+                background: none !important;
+                padding: 0 !important;
+                width: 100% !important;
+            }
+            #ig-modal .ig-panel {
+                height: auto !important;
+                max-width: none !important;
+                width: 100% !important;
+                border: 0 !important;
+                box-shadow: none !important;
+                overflow: visible !important;
+                background: none !important;
+            }
             #ig-modal .ig-chrome { display: none !important; }
-            #ig-scroll { overflow: visible !important; padding: 0 !important; background: none !important; }
-            * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            #ig-scroll {
+                overflow: visible !important;
+                padding: 0 !important;
+                background: none !important;
+            }
+            #ig-poster {
+                max-width: 100% !important;
+                width: 100% !important;
+            }
+            .ig-scroll-x {
+                overflow: visible !important;
+            }
+            .ig-bars-track {
+                min-width: 0 !important;
+                width: 100% !important;
+                gap: 2px !important;
+            }
+            .ig-bar-col {
+                min-width: 0 !important;
+                padding: 2px 1px 1px !important;
+            }
+            .ig-bar-val {
+                font-size: 6.2px !important;
+                letter-spacing: -0.3px;
+            }
+            .ig-bar-lbl {
+                font-size: 7.5px !important;
+            }
+            .ig-header {
+                padding: 14px 20px 12px !important;
+            }
+            .ig-header h1 {
+                font-size: 20px !important;
+                margin: 3px 0 !important;
+            }
+            .ig-body {
+                padding: 10px 14px 12px !important;
+                gap: 8px !important;
+            }
+            .ig-box {
+                padding: 10px 12px !important;
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+            .ig-kpi-card {
+                padding: 9px 11px !important;
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+            .ig-kpi-val {
+                font-size: 18px !important;
+            }
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
         }
     </style>
 </head>
@@ -203,7 +280,7 @@
     <div id="ig-modal" class="hidden fixed inset-0 z-50 bg-black/60 items-center justify-center p-3" onclick="if(event.target===this)closeInfografis()">
         <div class="ig-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl w-full max-w-6xl h-[92%] flex flex-col overflow-hidden">
             <div class="ig-chrome flex items-center justify-between px-3 py-2 border-b border-slate-200 dark:border-slate-800 shrink-0">
-                <h3 class="font-bold text-[1rem]"><i class="fa-solid fa-chart-pie text-cyan-500 mr-2"></i>Infografis Laporan</h3>
+                <h3 class="font-bold text-[1rem]"><i class="fa-solid fa-chart-pie text-cyan-500 mr-2"></i>Infografis Laporan <span class="text-[0.75rem] font-normal text-slate-400 ml-1">(Format Cetak 1 Halaman A4)</span></h3>
                 <div class="flex items-center gap-2">
                     <div class="flex gap-1" id="ig-days-tabs">
                         <button data-d="7"  onclick="setInfografisDays(7)"  class="rp-tab">7 hari</button>
@@ -211,12 +288,12 @@
                         <button data-d="30" onclick="setInfografisDays(30)" class="rp-tab">30 hari</button>
                     </div>
                     <button onclick="loadInfografis(true)" title="Muat ulang" class="px-2.5 py-1 bg-cyan-500 hover:bg-cyan-400 text-slate-950 rounded-lg text-[0.8rem] font-semibold"><i class="fa-solid fa-rotate"></i></button>
-                    <button onclick="window.print()" title="Cetak atau simpan sebagai PDF" class="px-2.5 py-1 bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 rounded-lg text-[0.8rem] font-semibold border border-slate-300 dark:border-slate-700"><i class="fa-solid fa-print"></i> Cetak / PDF</button>
+                    <button onclick="window.print()" title="Cetak atau simpan sebagai PDF (1 halaman A4)" class="px-2.5 py-1 bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 rounded-lg text-[0.8rem] font-semibold border border-slate-300 dark:border-slate-700"><i class="fa-solid fa-print"></i> Cetak / PDF</button>
                     <button onclick="closeInfografis()" title="Tutup (Esc)" class="px-2.5 py-1 bg-slate-200 dark:bg-slate-800 hover:bg-rose-500 hover:text-white rounded-lg text-[0.8rem] font-semibold border border-slate-300 dark:border-slate-700"><i class="fa-solid fa-xmark"></i></button>
                 </div>
             </div>
             <div id="ig-scroll" class="flex-1 min-h-0 overflow-auto custom-scrollbar bg-slate-200 dark:bg-slate-950 p-3">
-                <div id="ig-poster" class="mx-auto" style="max-width:1180px"></div>
+                <div id="ig-poster" class="mx-auto" style="max-width:960px"></div>
             </div>
         </div>
     </div>
@@ -748,22 +825,22 @@
         }
 
         // ==========================================================
-        // INFOGRAFIS (Palet Elegan Enterprise NOC: Slate · Indigo/Teal · Amber)
+        // INFOGRAFIS (Layout Kompak 1 Halaman A4 Portrait)
         // ==========================================================
         const ig = { days: 14, data: {} };
         const IG_SCHOOL = [7, 15];
         const igNum = (v, dp = 1) => Number(v || 0).toLocaleString('id-ID', { maximumFractionDigits: dp });
         const igDate = iso => new Date(iso + 'T00:00:00Z').toLocaleDateString('id-ID', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' });
 
-        // Palet terpusat agar harmonis dan mudah disesuaikan
+        // Palet terpusat: Cool Slate · Deep Royal Indigo / Oceanic Sky · Warm Amber Gold
         const IG_PAL = {
-            minBar:  '#94a3b8', // Cool Slate (dasar tenang)
-            minText: '#64748b', // Slate 500 (teks kontras terbaca)
-            avgHour: '#4f46e5', // Deep Royal Indigo (profil per jam)
-            avgDay:  '#0284c7', // Oceanic Sky Blue (tren harian)
-            avgWan:  '#4f46e5', // Deep Royal Indigo (jalur WAN)
-            maxBar:  '#d97706', // Warm Amber Gold (puncak elegan)
-            maxText: '#b45309'  // Amber 700 (teks puncak kontras)
+            minBar:  '#94a3b8',
+            minText: '#64748b',
+            avgHour: '#4f46e5',
+            avgDay:  '#0284c7',
+            avgWan:  '#4f46e5',
+            maxBar:  '#d97706',
+            maxText: '#b45309'
         };
 
         function openInfografis() {
@@ -801,27 +878,27 @@
             }
         }
 
-        // Helper 3 batang berdampingan (Min, Average, Max) dengan palet elegan
+        // Helper 3 batang berdampingan (Min, Average, Max) skala kompak A4
         function buildGroupedBarCol({ label, min, avg, max, scaleMax, barMaxH, avgColor, highlightBg, opacity = 1, tip }) {
             const fmtVal = v => v === 0 ? '0' : (v < 0.5 ? '<1' : igNum(v, 0));
-            const hMin = min > 0 ? Math.max(3, (min / scaleMax) * barMaxH) : 2;
-            const hAvg = avg > 0 ? Math.max(3, (avg / scaleMax) * barMaxH) : 2;
-            const hMax = max > 0 ? Math.max(3, (max / scaleMax) * barMaxH) : 2;
+            const hMin = min > 0 ? Math.max(2, (min / scaleMax) * barMaxH) : 1.5;
+            const hAvg = avg > 0 ? Math.max(2, (avg / scaleMax) * barMaxH) : 1.5;
+            const hMax = max > 0 ? Math.max(2, (max / scaleMax) * barMaxH) : 1.5;
 
             const singleBar = (val, h, barColor, textColor, isBold = false) => `
                 <div style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end">
-                    <span style="font-size:.54rem;font-family:monospace;line-height:1.1;margin-bottom:2px;color:${textColor};font-weight:${isBold ? '800' : '600'}">${fmtVal(val)}</span>
-                    <div style="width:100%;height:${h}px;border-radius:3px 3px 0 0;background:${barColor}"></div>
+                    <span class="ig-bar-val" style="font-size:.5rem;font-family:monospace;line-height:1.05;margin-bottom:1px;color:${textColor};font-weight:${isBold ? '800' : '600'}">${fmtVal(val)}</span>
+                    <div style="width:100%;height:${h}px;border-radius:2px 2px 0 0;background:${barColor}"></div>
                 </div>`;
 
             return `
-                <div style="flex:1;min-width:34px;display:flex;flex-direction:column;justify-content:flex-end;opacity:${opacity};${highlightBg ? 'background:' + highlightBg + ';border-radius:8px;padding:4px 3px 2px;' : 'padding:4px 2px 2px;'}" title="${esc(tip)}">
-                    <div style="display:flex;align-items:flex-end;gap:2px;height:${barMaxH + 18}px">
+                <div class="ig-bar-col" style="flex:1;min-width:28px;display:flex;flex-direction:column;justify-content:flex-end;opacity:${opacity};${highlightBg ? 'background:' + highlightBg + ';border-radius:6px;padding:3px 2px 2px;' : 'padding:3px 1px 2px;'}" title="${esc(tip)}">
+                    <div style="display:flex;align-items:flex-end;gap:1.5px;height:${barMaxH + 14}px">
                         ${singleBar(min, hMin, IG_PAL.minBar, IG_PAL.minText, false)}
                         ${singleBar(avg, hAvg, avgColor, avgColor, true)}
                         ${singleBar(max, hMax, IG_PAL.maxBar, IG_PAL.maxText, false)}
                     </div>
-                    <div style="text-align:center;font-size:.72rem;font-weight:700;color:#334155;border-top:1px solid #cbd5e1;margin-top:3px;padding-top:2px">${esc(label)}</div>
+                    <div class="ig-bar-lbl" style="text-align:center;font-size:.66rem;font-weight:700;color:#334155;border-top:1px solid #cbd5e1;margin-top:2px;padding-top:1px">${esc(label)}</div>
                 </div>`;
         }
 
@@ -843,21 +920,23 @@
             };
 
             const card = (val, unit, sub, statsText, accentColor) => `
-                <div style="background:#fff;border:1px solid #e2e8f0;border-top:3px solid ${accentColor};border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 1px 3px rgba(15,23,42,0.04)">
+                <div class="ig-kpi-card" style="background:#fff;border:1px solid #e2e8f0;border-top:3px solid ${accentColor};border-radius:11px;padding:11px 13px;display:flex;flex-direction:column;justify-content:space-between">
                     <div>
-                        <div style="font-size:2.25rem;font-weight:800;line-height:1.1;color:#0f172a">${esc(val)}</div>
-                        <div style="font-size:.92rem;font-weight:700;color:${accentColor};margin-top:3px">${esc(unit)}</div>
-                        <div style="font-size:.76rem;color:#64748b;margin-top:2px">${esc(sub)}</div>
+                        <div class="ig-kpi-val" style="font-size:1.65rem;font-weight:800;line-height:1.05;color:#0f172a">${esc(val)}</div>
+                        <div style="font-size:.82rem;font-weight:700;color:${accentColor};margin-top:2px">${esc(unit)}</div>
+                        <div style="font-size:.68rem;color:#64748b;margin-top:1px">${esc(sub)}</div>
                     </div>
-                    <div style="margin-top:10px;padding-top:8px;border-top:1px dashed #e2e8f0;font-size:.74rem;font-family:monospace;color:#334155">
+                    <div style="margin-top:6px;padding-top:5px;border-top:1px dashed #e2e8f0;font-size:.68rem;font-family:monospace;color:#334155">
                         ${statsText}
                     </div>
                 </div>`;
 
             const box = (title, sub, inner) => `
-                <div style="background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:24px 26px;box-shadow:0 1px 3px rgba(15,23,42,0.03)">
-                    <h2 style="margin:0 0 4px;font-size:1.2rem;font-weight:700;color:#0f172a;letter-spacing:-0.01em">${esc(title)}</h2>
-                    <p style="margin:0 0 14px;font-size:.88rem;line-height:1.5;color:#64748b">${esc(sub)}</p>${inner}
+                <div class="ig-box" style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:13px 16px">
+                    <div style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px;margin-bottom:6px">
+                        <h2 style="margin:0;font-size:.98rem;font-weight:700;color:#0f172a;letter-spacing:-0.01em">${esc(title)}</h2>
+                        <span style="font-size:.72rem;color:#64748b">${esc(sub)}</span>
+                    </div>${inner}
                 </div>`;
 
             // 1. Data KPI (Min, Max, Average)
@@ -888,14 +967,14 @@
                     avg: s.avg,
                     max: s.max,
                     scaleMax: pmax,
-                    barMaxH: 180,
+                    barMaxH: 88,
                     avgColor: IG_PAL.avgHour,
                     highlightBg: isSchool ? 'rgba(79,70,229,0.06)' : '',
                     tip: `Pukul ${String(i).padStart(2, '0')}:00 | Min: ${igNum(s.min)} Mbps | Avg: ${igNum(s.avg)} Mbps | Max: ${igNum(s.max)} Mbps`
                 });
             }).join('');
 
-            // 3. Beban per WAN
+            // 3. Beban per WAN (Kompak)
             const wanNorm = (d.wan || []).map(w => ({
                 name: w.name,
                 min: Number(w.min ?? 0),
@@ -907,18 +986,18 @@
                 const barLine = (lbl, val, barColor, textColor) => {
                     const pct = val > 0 ? Math.max(2, (val / wmax) * 100) : 0;
                     return `
-                        <div style="display:flex;align-items:center;gap:8px;height:14px">
-                            <span style="width:28px;font-size:.68rem;font-family:monospace;color:#64748b">${lbl}</span>
-                            <div style="flex:1;height:9px;border-radius:5px;background:#e2e8f0;overflow:hidden">
-                                <div style="height:9px;border-radius:5px;width:${pct}%;background:${barColor}"></div>
+                        <div style="display:flex;align-items:center;gap:5px;height:10px">
+                            <span style="width:22px;font-size:.6rem;font-family:monospace;color:#64748b">${lbl}</span>
+                            <div style="flex:1;height:6px;border-radius:3px;background:#e2e8f0;overflow:hidden">
+                                <div style="height:6px;border-radius:3px;width:${pct}%;background:${barColor}"></div>
                             </div>
-                            <span style="width:72px;text-align:right;font-size:.75rem;font-family:monospace;font-weight:700;color:${textColor}">${igNum(val, 1)} Mbps</span>
+                            <span style="width:56px;text-align:right;font-size:.64rem;font-family:monospace;font-weight:700;color:${textColor}">${igNum(val, 1)} M</span>
                         </div>`;
                 };
                 return `
-                <div style="display:flex;align-items:center;gap:14px;padding:10px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px">
-                    <span style="width:130px;font-size:.9rem;font-weight:700;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(w.name)}</span>
-                    <div style="flex:1;display:flex;flex-direction:column;gap:4px">
+                <div style="display:flex;align-items:center;gap:8px;padding:5px 8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px">
+                    <span style="width:88px;font-size:.75rem;font-weight:700;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(w.name)}</span>
+                    <div style="flex:1;display:flex;flex-direction:column;gap:2px">
                         ${barLine('Min', w.min, IG_PAL.minBar, IG_PAL.minText)}
                         ${barLine('Avg', w.avg, IG_PAL.avgWan, IG_PAL.avgWan)}
                         ${barLine('Max', w.max, IG_PAL.maxBar, IG_PAL.maxText)}
@@ -926,15 +1005,23 @@
                 </div>`;
             }).join('');
 
-            // 4. Porsi VLAN (Palet harmonis: Deep Indigo · Oceanic Sky · Warm Amber · Cool Slate)
+            // 4. Porsi VLAN
             const gc = {
                 Siswa:   ['#4f46e5', '#ffffff'],
                 Guru:    ['#0284c7', '#ffffff'],
                 Lab:     ['#d97706', '#ffffff'],
                 Lainnya: ['#94a3b8', '#0f172a']
             };
-            const stack = (d.vlanGroups || []).filter(g => g.share > 0).map(g => `
-                <div style="width:${g.share}%;background:${(gc[g.name] || gc.Lainnya)[0]};color:${(gc[g.name] || gc.Lainnya)[1]};font-size:.85rem;font-weight:700;display:flex;align-items:center;padding-left:12px;overflow:hidden;white-space:nowrap">${g.share >= 8 ? esc(g.name) + ' ' + igNum(g.share) + '%' : ''}</div>`).join('');
+            const vlanList = (d.vlanGroups || []).filter(g => g.share > 0);
+            const stack = vlanList.map(g => `
+                <div style="width:${g.share}%;background:${(gc[g.name] || gc.Lainnya)[0]};color:${(gc[g.name] || gc.Lainnya)[1]};font-size:.72rem;font-weight:700;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap">${g.share >= 10 ? igNum(g.share, 0) + '%' : ''}</div>`).join('');
+            const vlanLegend = vlanList.map(g => `
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:.74rem;padding:3px 0;border-bottom:1px dashed #e2e8f0">
+                    <span style="display:flex;align-items:center;gap:6px;font-weight:600;color:#334155">
+                        <span style="width:9px;height:9px;border-radius:2px;background:${(gc[g.name] || gc.Lainnya)[0]};display:inline-block"></span>${esc(g.name)}
+                    </span>
+                    <span style="font-family:monospace;font-weight:700;color:#0f172a">${igNum(g.share, 1)}%</span>
+                </div>`).join('');
             const labTxt = (d.topLabs || []).map(l => `${esc(l.name)} (${igNum(l.share)}%)`).join(', ');
 
             // 5. Tren Harian
@@ -951,7 +1038,7 @@
                 avg: x.avg,
                 max: x.max,
                 scaleMax: dmax,
-                barMaxH: 155,
+                barMaxH: 78,
                 avgColor: x.wk ? IG_PAL.avgDay : '#475569',
                 highlightBg: x.wk ? 'rgba(2,132,199,0.06)' : '',
                 opacity: x.partial ? 0.55 : 1,
@@ -959,39 +1046,44 @@
             })).join('');
 
             const ins = (d.insights || []).map(i => `
-                <div style="background:#fff;border:1px solid #e2e8f0;border-left:3px solid #4f46e5;border-radius:14px;padding:18px 20px">
-                    <div style="font-size:.98rem;font-weight:700;color:#0f172a;margin-bottom:5px">${esc(i.t)}</div>
-                    <div style="font-size:.88rem;line-height:1.55;color:#475569">${esc(i.d)}</div>
+                <div class="ig-box" style="background:#fff;border:1px solid #e2e8f0;border-left:3px solid #4f46e5;border-radius:10px;padding:10px 12px">
+                    <div style="font-size:.8rem;font-weight:700;color:#0f172a;margin-bottom:2px">${esc(i.t)}</div>
+                    <div style="font-size:.72rem;line-height:1.4;color:#475569">${esc(i.d)}</div>
                 </div>`).join('');
 
             const legendBar = (avgColor, extraNote = '') => `
-                <div style="display:flex;flex-wrap:wrap;gap:16px;font-size:.78rem;color:#475569;margin-bottom:10px">
-                    <span style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;background:${IG_PAL.minBar};border-radius:3px;display:inline-block"></span> Minimum</span>
-                    <span style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;background:${avgColor};border-radius:3px;display:inline-block"></span> Average (Rata-rata)</span>
-                    <span style="display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;background:${IG_PAL.maxBar};border-radius:3px;display:inline-block"></span> Maximum (Puncak)</span>
+                <div style="display:flex;flex-wrap:wrap;gap:12px;font-size:.7rem;color:#475569;margin-bottom:6px">
+                    <span style="display:flex;align-items:center;gap:4px"><span style="width:9px;height:9px;background:${IG_PAL.minBar};border-radius:2px;display:inline-block"></span> Minimum</span>
+                    <span style="display:flex;align-items:center;gap:4px"><span style="width:9px;height:9px;background:${avgColor};border-radius:2px;display:inline-block"></span> Average</span>
+                    <span style="display:flex;align-items:center;gap:4px"><span style="width:9px;height:9px;background:${IG_PAL.maxBar};border-radius:2px;display:inline-block"></span> Maximum</span>
                     ${extraNote ? `<span style="margin-left:auto;color:#64748b">${esc(extraNote)}</span>` : ''}
                 </div>`;
 
             document.getElementById('ig-poster').innerHTML = `
-            <div style="background:#f8fafc;border-radius:16px;overflow:hidden;color:#0f172a;border:1px solid #e2e8f0">
-                <div style="background:linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #1e1b4b 100%);color:#fff;padding:42px 44px 38px">
-                    <div style="font-size:.82rem;font-weight:700;letter-spacing:2px;color:#818cf8">LAPORAN JARINGAN &middot; ${esc(igDate(d.period.from).toUpperCase())} &ndash; ${esc(igDate(d.period.to).toUpperCase())}</div>
-                    <h1 style="margin:10px 0;font-size:2.6rem;line-height:1.1;font-weight:800;letter-spacing:-0.02em">Trafik Jaringan<br>SMKN 1 Purbalingga</h1>
-                    <p style="margin:0;font-size:1rem;line-height:1.5;color:#cbd5e1;max-width:760px">Ringkasan ${igNum(d.period.hours, 0)} jam data dari Network Control Center dengan metrik lengkap Minimum, Average, dan Maximum.</p>
+            <div style="background:#f8fafc;border-radius:14px;overflow:hidden;color:#0f172a;border:1px solid #e2e8f0">
+                <div class="ig-header" style="background:linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #1e1b4b 100%);color:#fff;padding:22px 26px 18px">
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
+                        <span style="font-size:.72rem;font-weight:700;letter-spacing:1.6px;color:#818cf8">LAPORAN JARINGAN &middot; ${esc(igDate(d.period.from).toUpperCase())} &ndash; ${esc(igDate(d.period.to).toUpperCase())}</span>
+                        <span style="font-size:.7rem;color:#94a3b8;font-family:monospace">Total Sampel: ${igNum(d.period.hours, 0)} Jam</span>
+                    </div>
+                    <h1 style="margin:4px 0;font-size:1.75rem;line-height:1.15;font-weight:800;letter-spacing:-0.02em">Trafik Jaringan SMK Negeri 1 Purbalingga</h1>
+                    <p style="margin:0;font-size:.82rem;line-height:1.4;color:#cbd5e1">Ringkasan kinerja infrastruktur Network Control Center dengan metrik lengkap Minimum, Average, dan Maximum.</p>
                 </div>
-                <div style="padding:24px 36px 36px;display:flex;flex-direction:column;gap:18px">
-                    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px">
+
+                <div class="ig-body" style="padding:14px 20px 18px;display:flex;flex-direction:column;gap:11px">
+                    <!-- 4 Kartu KPI -->
+                    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px">
                         ${card(
                             igNum(dlAvg, 0) + ' Mbps',
                             'Download Sekolah',
-                            'Sen\u2013Jum 07:00\u201315:00 WIB',
+                            'Sen\u2013Jum 07:00\u201315:00',
                             `<span style="color:${IG_PAL.minText}">Min ${igNum(dlMin)}</span> &middot; <b style="color:#4f46e5">Avg ${igNum(dlAvg)}</b> &middot; <span style="color:${IG_PAL.maxText}">Max ${igNum(dlMax, 0)}</span>`,
                             '#4f46e5'
                         )}
                         ${card(
                             igNum(upAvg, 1) + ' Mbps',
                             'Upload Sekolah',
-                            'Trafik keluar ke internet',
+                            'Trafik keluar internet',
                             `<span style="color:${IG_PAL.minText}">Min ${igNum(upMin)}</span> &middot; <b style="color:#6d28d9">Avg ${igNum(upAvg)}</b> &middot; <span style="color:${IG_PAL.maxText}">Max ${igNum(upMax, 0)}</span>`,
                             '#6d28d9'
                         )}
@@ -1005,38 +1097,50 @@
                         ${card(
                             igNum(wifiAvg, 0) + ' klien',
                             'Klien Wi-Fi Aktif',
-                            'Perangkat terhubung ke AP',
+                            'Perangkat di Access Point',
                             `<span style="color:${IG_PAL.minText}">Min ${igNum(wifiMin, 0)}</span> &middot; <b style="color:#0d9488">Avg ${igNum(wifiAvg, 0)}</b> &middot; <span style="color:${IG_PAL.maxText}">Max ${igNum(wifiMax, 0)}</span>`,
                             '#0d9488'
                         )}
                     </div>
 
+                    <!-- Profil Per Jam -->
                     ${box(
                         'Profil Trafik Per Jam (Senin\u2013Jumat)',
-                        'Setiap jam menampilkan 3 batang berdampingan (Min, Average, Max dalam Mbps) beserta angkanya di atas batang.',
-                        `${legendBar(IG_PAL.avgHour, 'Area indigo lembut = jam sekolah (07\u201315 WIB)')}<div class="custom-scrollbar" style="overflow-x:auto;padding-bottom:4px"><div style="display:flex;align-items:flex-end;gap:4px;min-width:860px">${hourBars}</div></div>`
+                        '3 batang berdampingan per jam (Min \u00b7 Avg \u00b7 Max dalam Mbps)',
+                        `${legendBar(IG_PAL.avgHour, 'Area indigo lembut = jam sekolah (07\u201315 WIB)')}<div class="custom-scrollbar ig-scroll-x" style="overflow-x:auto"><div class="ig-bars-track" style="display:flex;align-items:flex-end;gap:3px;min-width:760px">${hourBars}</div></div>`
                     )}
 
-                    ${box(
-                        'Beban Per Jalur WAN (Min \u00b7 Avg \u00b7 Max)',
-                        'Perbandingan kapasitas terpakai pada masing-masing gateway WAN selama jam sekolah (dalam Mbps).',
-                        `<div style="display:flex;flex-direction:column;gap:10px">${wanRows}</div>`
-                    )}
+                    <!-- WAN & VLAN Sejajar 2 Kolom agar Hemat Tinggi A4 -->
+                    <div style="display:grid;grid-template-columns:1.35fr 1fr;gap:10px">
+                        ${box(
+                            'Beban Per Jalur WAN',
+                            'Jam sekolah (Mbps)',
+                            `<div style="display:flex;flex-direction:column;gap:5px">${wanRows}</div>`
+                        )}
+                        ${box(
+                            'Porsi Kelompok VLAN',
+                            'Download jam sekolah',
+                            `<div style="display:flex;height:26px;border-radius:8px;overflow:hidden;gap:2px;margin-bottom:8px">${stack}</div>
+                             <div>${vlanLegend}</div>
+                             <p style="margin:6px 0 0;font-size:.68rem;color:#64748b;line-height:1.35"><b>Lab terbesar:</b> ${labTxt || '-'}.</p>`
+                        )}
+                    </div>
 
-                    ${box(
-                        'Porsi Trafik Per Kelompok VLAN',
-                        'Persentase pemakaian download ke klien pada jam sekolah.',
-                        `<div style="display:flex;height:40px;border-radius:12px;overflow:hidden;gap:3px">${stack}</div><p style="margin:12px 0 0;font-size:.85rem;color:#475569">Lab terbesar: ${labTxt || '-'}.</p>`
-                    )}
-
+                    <!-- Tren Harian -->
                     ${box(
                         'Tren Harian (Min \u00b7 Avg \u00b7 Max)',
-                        'Setiap tanggal menampilkan 3 batang berdampingan (Min, Average, Max dalam Mbps) beserta angkanya di atas batang.',
-                        `${legendBar(IG_PAL.avgDay, 'Area biru lembut = hari sekolah, pudar = hari berjalan')}<div class="custom-scrollbar" style="overflow-x:auto;padding-bottom:4px"><div style="display:flex;align-items:flex-end;gap:4px;min-width:${Math.max(520, dailyNorm.length * 38)}px">${dayBars}</div></div><p style="margin:8px 0 0;font-size:.75rem;color:#64748b">Angka di bawah batang adalah tanggal.</p>`
+                        '3 batang berdampingan per tanggal (Mbps)',
+                        `${legendBar(IG_PAL.avgDay, 'Area biru lembut = hari sekolah, pudar = hari berjalan')}<div class="custom-scrollbar ig-scroll-x" style="overflow-x:auto"><div class="ig-bars-track" style="display:flex;align-items:flex-end;gap:3px;min-width:${Math.max(480, dailyNorm.length * 32)}px">${dayBars}</div></div>`
                     )}
 
-                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px">${ins}</div>
-                    <div style="font-size:.75rem;line-height:1.6;color:#64748b">Sumber: sheet Report_Hourly, jam WIB, dibuat ${esc(d.generated)}. Metrik mencakup nilai Minimum, Average (Sum/N), dan Maximum per sampel 1 menit.</div>
+                    <!-- Insight -->
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">${ins}</div>
+
+                    <!-- Footer -->
+                    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:.66rem;color:#64748b;padding-top:2px">
+                        <span>Sumber: Report_Hourly (WIB) &bull; Metrik Min, Average (Sum/N), dan Max per sampel 1 menit.</span>
+                        <span>Dibuat: ${esc(d.generated)}</span>
+                    </div>
                 </div>
             </div>`;
         }
