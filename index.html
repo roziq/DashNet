@@ -813,7 +813,8 @@
             // profil jam (Senin-Jumat)
             const pmax = Math.max(...d.hourProfile, 1);
             const hourBars = d.hourProfile.map((v, i) => `
-                <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;justify-content:flex-end">
+                <div style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;justify-content:flex-end">
+                    <span style="font-size:.7rem;font-weight:600;color:#0f172a;white-space:nowrap">${v >= 0.5 ? igNum(v, 0) : '&lt;1'}</span>
                     <div style="width:100%;height:${Math.max(2, v / pmax * 190)}px;border-radius:4px 4px 0 0;background:${i >= IG_SCHOOL[0] && i <= IG_SCHOOL[1] ? '#2563eb' : '#cbd5e1'}" title="${i}:00 = ${igNum(v)} Mbps"></div>
                     <span style="font-size:.75rem;color:#475569">${i}</span>
                 </div>`).join('');
@@ -836,7 +837,8 @@
             // tren harian
             const dmax = Math.max(...d.daily.map(x => x.avg), 1);
             const dayBars = d.daily.map(x => `
-                <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;justify-content:flex-end">
+                <div style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;justify-content:flex-end">
+                    <span style="font-size:.65rem;font-weight:600;color:#0f172a;white-space:nowrap">${x.avg >= 0.5 ? igNum(x.avg, 0) : '&lt;1'}</span>
                     <div style="width:100%;height:${Math.max(2, x.avg / dmax * 150)}px;border-radius:4px 4px 0 0;background:${x.wk ? '#0ea5a4' : '#cbd5e1'};opacity:${x.partial ? .55 : 1}" title="${esc(igDate(x.d))}: ${igNum(x.avg)} Mbps"></div>
                     <span style="font-size:.75rem;color:#475569">${+x.d.slice(8, 10)}</span>
                 </div>`).join('');
@@ -861,10 +863,10 @@
                         ${card(igNum(k.cpuAvg) + '%', 'CPU rata-rata', 'puncak per jam ' + igNum(k.cpuPeakHour) + '%', '#0ea5a4')}
                         ${card(igNum(k.wifiPeak, 0), 'klien Wi-Fi', 'puncak; rata-rata jam sekolah ' + igNum(k.wifiSchool, 0), '#0ea5a4')}
                     </div>
-                    ${box('Sibuk di pagi hari', 'Rata-rata download WAN per jam (Mbps), hari Senin\u2013Jumat. Biru = jam sekolah.', `<div style="display:flex;align-items:flex-end;gap:6px;height:220px">${hourBars}</div>`)}
+                    ${box('Sibuk di pagi hari', 'Rata-rata download WAN per jam, hari Senin\u2013Jumat. Angka di atas batang dalam Mbps; biru = jam sekolah.', `<div style="display:flex;align-items:flex-end;gap:6px;height:250px">${hourBars}</div>`)}
                     ${box('Beban per WAN', 'Rata-rata download jam sekolah per jalur dan puncak 1 menit (Mbps).', `<div style="display:flex;flex-direction:column;gap:16px">${wanRows}</div>`)}
                     ${box('Porsi trafik per kelompok VLAN', 'Porsi download ke klien pada jam sekolah.', `<div style="display:flex;height:42px;border-radius:12px;overflow:hidden;gap:3px">${stack}</div><p style="margin:12px 0 0;font-size:.85rem;color:#475569">Lab terbesar: ${labTxt || '-'}.</p>`)}
-                    ${box('Tren harian', 'Rata-rata download harian (Mbps). Abu-abu = akhir pekan, pudar = hari dengan data sebagian.', `<div style="display:flex;align-items:flex-end;gap:5px;height:180px">${dayBars}</div><p style="margin:10px 0 0;font-size:.75rem;color:#475569">Angka di bawah batang adalah tanggal.</p>`)}
+                    ${box('Tren harian', 'Rata-rata download harian. Angka di atas batang dalam Mbps; abu-abu = akhir pekan, pudar = data sebagian.', `<div style="display:flex;align-items:flex-end;gap:4px;height:215px">${dayBars}</div><p style="margin:10px 0 0;font-size:.75rem;color:#475569">Angka di bawah batang adalah tanggal.</p>`)}
                     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px">${ins}</div>
                     <div style="font-size:.75rem;line-height:1.6;color:#475569">Sumber: sheet Report_Hourly, jam WIB, dibuat ${esc(d.generated)}. Rata-rata = Sum/N; VLAN dibagi menit data WAN. Puncak adalah nilai maksimum per menit. Temuan dibuat otomatis dari angka di atas.</div>
                 </div>
